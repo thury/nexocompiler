@@ -9,7 +9,7 @@ configure:
 
 check: configure
 	@echo "Running checks"
-	gcc -o main main.cpp -std=c++11
+	g++ -o main main.cpp -std=c++11
 
 distcheck: check
 	@echo "Running distribution checks"
