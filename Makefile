@@ -9,7 +9,7 @@ configure:
 
 check: configure
 	@echo "Running checks"
-	g++ -o main main.cpp -std=c++11
+	g++ -o main main.cpp -std=c++17 -Wall -Wextra -Werror -pedantic -g
 
 distcheck: check
 	@echo "Running distribution checks"
