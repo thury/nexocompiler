@@ -8,11 +8,11 @@
 #include <stack>
 
 extern std::vector<LexerToken> parserTokens;
-extern int token_actual;
+extern unsigned int token_actual;
 extern bool error_sintactico;
 
 std::vector<LexerToken> parserTokens;
-int token_actual = 0;
+unsigned int token_actual = 0;
 
 bool error_sintactico = false;
 
