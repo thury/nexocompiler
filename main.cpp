@@ -18,6 +18,7 @@ int escribir_archivo(std::string python_code) {
 }
 
 int compilar_programa(std::string nombre_archivo) {
+	// Leer el archivo de entrada, analizar léxico y sintáctico, y generar código 
 	std::string cadena = leer_archivo(nombre_archivo);
 	cadena = cadena + " ";
 	std::vector<struct LexerToken> tokens = analizar_lexico(cadena);
@@ -37,7 +38,9 @@ int compilar_programa(std::string nombre_archivo) {
 		escribir_archivo(python_code);
 	} catch (const std::exception &e) {
 		std::cout << "No se pudo procesar el archivo.\n" << e.what() << std::endl;
+		return 2;
 	}
+	return 0;
 }
 
 int main(int argc, char* argv[]) {
