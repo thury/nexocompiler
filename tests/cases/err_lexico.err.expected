@@ -1,0 +1,4 @@
+[ERROR LEXICO] linea 1: Token "1.": Error de formato en la notacion cientifica
+[ERROR LEXICO] linea 2: Token "$": Caracter no reconocido o invalido
+[ERROR LEXICO] linea 3: Token ""sin cerrar": Cadena sin cerrar (falta la comilla de cierre)
+Analisis lexico fallido. No se pudo generar codigo.

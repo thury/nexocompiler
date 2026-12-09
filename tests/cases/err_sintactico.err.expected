@@ -1,0 +1,4 @@
+[ERROR SINTACTICO] linea 5: Aqui no se esperaba fin de archivo (se analizaba 'expression')
+[ERROR SINTACTICO] linea 5: Se esperaba 'KW_CIERRA' pero se encontro fin de archivo
+[ERROR SINTACTICO] linea 5: Se esperaba 'KW_CIERRA' pero se encontro fin de archivo
+Analisis sintactico fallido (3 errores). No se pudo generar codigo.

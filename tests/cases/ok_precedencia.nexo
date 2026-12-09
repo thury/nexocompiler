@@ -1,0 +1,10 @@
+a = 1 + 2 * 3;
+b = (1 + 2) * 3;
+c = -(a + b) / 2;
+d = a - (b - 1);
+e = a - b - 1;
+f = 2 * (3 % 4);
+g = 1.5e3 + 2
+si g > a + 1
+    muestra "mayor"
+cierra

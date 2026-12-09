@@ -1,0 +1,9 @@
+datos = carga("a.csv")
+modelo = crea modelo
+entrena modelo con datos
+r = predice modelo
+z = w + 1
+datos = 5
+divide datos en 150
+class = 3
+limpia modelo

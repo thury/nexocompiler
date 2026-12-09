@@ -1,4 +1,6 @@
 *.exe
-ejemplo.nexo
 .vscode/
 __pycache__
+build/
+nexo
+codigo_generado.py

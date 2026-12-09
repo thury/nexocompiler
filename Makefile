@@ -1,15 +1,38 @@
+CXX      ?= g++
+CXXFLAGS := -std=c++17 -Wall -Wextra -Werror -pedantic -g
+TARGET   := nexo
+SRCS     := main.cpp analizador_lexico.cpp parser.cpp ast_builder.cpp semantico.cpp codegen.cpp token.cpp diagnostico.cpp
+OBJS     := $(SRCS:%.cpp=build/%.o)
+DEPS     := $(OBJS:.o=.d)
+
+# Las recetas empiezan con '>' en vez de TAB (mas dificil de romper al editar).
+.RECIPEPREFIX := >
+
 .DEFAULT_GOAL := default
+.PHONY: default check distcheck clean
 
-.PHONY: default configure check distcheck
+default: $(TARGET)
 
-default: configure
+$(TARGET): $(OBJS)
+>$(CXX) $(CXXFLAGS) -o $@ $^
 
-configure:
-	@echo "Running default configuration"
+build/%.o: %.cpp | build
+>$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
 
-check: configure
-	@echo "Running checks"
-	g++ -o main main.cpp -std=c++17 -Wall -Wextra -Werror -pedantic -g
+build:
+>mkdir -p build
 
-distcheck: check
-	@echo "Running distribution checks"
+check: $(TARGET)
+>@echo "Running checks"
+>sh tests/run_tests.sh ./$(TARGET)
+
+# Compila desde cero y corre las pruebas: detecta dependencias que solo
+# funcionaban porque habia objetos viejos.
+distcheck: clean
+>@echo "Running distribution checks"
+>$(MAKE) check
+
+clean:
+>rm -rf build $(TARGET) $(TARGET).exe
+
+-include $(DEPS)

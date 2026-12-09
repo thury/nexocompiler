@@ -1,0 +1,17 @@
+import pandas as pd
+import numpy as np
+import tensorflow as tf
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense
+
+# --- Codigo auto-generado por Nexo Transpiler ---
+
+def crear_modelo_compilado():
+    m = Sequential([Dense(64, activation='relu'), Dense(32, activation='relu'), Dense(1)])
+    m.compile(optimizer='adam', loss='mse')
+    return m
+
+print("Hola, mundo: precio $5 ¿qué?")
+x = 1
+if x > 0:
+    print("positivo")

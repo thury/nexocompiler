@@ -1,0 +1,5 @@
+x = 1
+si x > 0
+    muestra "a"
+y = 2
+si

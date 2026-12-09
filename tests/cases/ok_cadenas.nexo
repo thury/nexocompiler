@@ -1,0 +1,5 @@
+muestra "Hola, mundo: precio $5 ¿qué?"
+x = 1
+si x > 0
+    muestra "positivo"
+cierra
