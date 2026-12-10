@@ -1,35 +1,60 @@
 # nexocompiler
-compilador especifico hecho para IA
 
-<<<<<<< HEAD
-## Analizador léxico de Ajolote
+Compilador (transpilador) específico hecho para IA: traduce programas escritos en el
+lenguaje **Nexo** a código Python (pandas + Keras).
 
-El proyecto incluye un analizador léxico que reconoce:
-- enteros
-- reales
-- notación científica
-- identificadores
-- palabras reservadas del lenguaje Ajolote
-- operadores y delimitadores básicos
+## Ejemplo
 
-El analizador de Python conserva el autómata finito y su matriz de
-transición. Cada carácter se convierte en una columna del alfabeto y el
-estado siguiente se obtiene exclusivamente mediante la función delta:
-`delta(estado, columna)`.
-
-La matriz está declarada explícitamente en el código como una lista de filas
-(`MATRIZ`); no se genera durante la ejecución. Las palabras reservadas tienen
-una transición por cada letra y sus estados finales producen los tokens
-correspondientes.
-
-### Uso
-
-```bash
-python analizador_lexico.py ejemplo.nexo
+```
+arranca
+	datos = carga("animales.csv")
+	limpia datos
+	divide datos en 80
+	modelo = crea modelo
+	repetir 5 veces
+		entrena modelo con datos
+	hasta alcanzado 90/100
+	resultado = predice modelo
+	si resultado > 0.8
+		muestra "Prediccion confiable"
+		guarda modelo en "modelo_final.nexo"
+	sino
+		muestra "Ajuste requerido"
+	cierra
+cierra
 ```
 
-Si no se pasa archivo, el programa usa `ejemplo.nexo` por defecto.
-=======
-W11: 
-´g++ .\* -o a.exe´
->>>>>>> idconv
+## Compilar y usar
+
+```bash
+make                 # compila el binario ./nexo
+make check           # compila y corre las pruebas de tests/
+make distcheck       # lo mismo, pero desde cero
+./nexo ejemplo.nexo  # genera codigo_generado.py
+./nexo -v ejemplo.nexo           # muestra tokens, árbol sintáctico y el Python generado
+./nexo -o salida.py ejemplo.nexo # elige el archivo de salida
+./nexo                           # menú interactivo
+```
+
+En Windows (sin make): `g++ *.cpp -std=c++17 -o nexo.exe`
+
+Códigos de salida: `0` éxito · `1` errores en el programa Nexo · `2` error de
+lectura/escritura · `64` uso incorrecto · `70` bug interno.
+
+## Arquitectura
+
+```
+fuente .nexo
+  → AnalizadorLexico       (analizador_lexico.*)  autómata con matriz de transición → tokens
+  → AnalizadorSintactico   (parser.*)             LL(1) dirigido por tabla → árbol de parseo
+  → construir_ast          (ast_builder.*)        árbol de parseo → AST tipado (ast.h)
+  → AnalizadorSemantico    (semantico.*)          tabla de símbolos y tipos
+  → GeneradorCodigo        (codegen.*)            AST → Python
+```
+
+Cada etapa devuelve sus errores como `Diagnostico` (`diagnostico.h`); solo `main.cpp` imprime.
+
+## Antes de contribuir
+
+Lee [`ERRORES_DE_DISENO.md`](ERRORES_DE_DISENO.md): lista los errores de diseño que ya
+tuvo el proyecto, la regla que los evita y una lista de verificación para cada commit.

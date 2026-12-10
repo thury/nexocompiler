@@ -1,0 +1,7 @@
+x = 1
+si x > 0
+sino
+    muestra "no"
+cierra
+arranca
+cierra

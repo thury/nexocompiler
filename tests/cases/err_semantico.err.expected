@@ -1,0 +1,8 @@
+[ERROR SEMANTICO] linea 3: 'entrena' necesita 'divide datos en N' antes
+[ERROR SEMANTICO] linea 4: 'predice' necesita un 'divide' previo para tener datos de validacion
+[ERROR SEMANTICO] linea 5: La variable 'w' no esta declarada
+[ERROR SEMANTICO] linea 6: 'datos' ya era un dataset y no puede pasar a ser un numero
+[ERROR SEMANTICO] linea 7: 'divide' necesita un porcentaje entre 1 y 99
+[ERROR SEMANTICO] linea 8: 'class' no se puede usar como variable (es reservado en el Python generado)
+[ERROR SEMANTICO] linea 9: 'modelo' es un modelo pero 'limpia' necesita un dataset
+Analisis semantico fallido. No se pudo generar codigo.

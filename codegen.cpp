@@ -1,167 +1,123 @@
-#pragma once
+#include "codegen.h"
 
-#include "parser.cpp"
+namespace {
 
-#include <vector>
-#include <string>
+std::string sangria(int nivel) { return std::string(static_cast<size_t>(nivel) * 4, ' '); }
 
-class CodeGenerator {
-private:
-    std::string indent(int level) {
-        return std::string(level * 4, ' ');
-    }
+// Precedencia de los operadores de Nexo (misma que en Python para estos operadores).
+int precedencia(const Nodo& n) {
+    if (n.tipo == TipoNodo::Unario) return 4;
+    if (n.tipo != TipoNodo::Binario) return 5;
+    if (n.nombre == ">") return 1;
+    if (n.nombre == "+" || n.nombre == "-") return 2;
+    return 3;   // * / %
+}
 
-    std::string clean_value(const std::string& val) {
-        size_t start = val.find('(');
-        if (start == std::string::npos) return val;
-        size_t end = val.rfind(')');
-        if (end == std::string::npos || end <= start) return val;
-        return val.substr(start + 1, end - start - 1);
-    }
+// Nombres de las variables que genera "divide" para cada dataset.
+std::string var_train(const std::string& ds) { return ds + "_train"; }
+std::string var_val(const std::string& ds) { return ds + "_val"; }
+std::string solo_numericas(const std::string& df) { return df + ".select_dtypes(include=['number'])"; }
 
-    std::string clean_type(const std::string& val) {
-        size_t start = val.find('(');
-        if (start == std::string::npos) return val;
-        return val.substr(0, start - 1);
-    }
+}  // namespace
 
-    std::string traverse(ASTNode* node, int depth = 0) {
-        if (!node) return "";
-        std::string res = "";
+std::string GeneradorCodigo::generar(const Nodo& programa) const {
+    // El modelo se define UNA vez aqui; "crea" solo emite una llamada a esta funcion.
+    std::string codigo =
+        "import pandas as pd\n"
+        "import numpy as np\n"
+        "import tensorflow as tf\n"
+        "from tensorflow.keras.models import Sequential\n"
+        "from tensorflow.keras.layers import Dense\n\n"
+        "# --- Codigo auto-generado por Nexo Transpiler ---\n\n"
+        "def crear_modelo_compilado():\n"
+        "    m = Sequential([Dense(64, activation='relu'), Dense(32, activation='relu'), Dense(1)])\n"
+        "    m.compile(optimizer='adam', loss='mse')\n"
+        "    return m\n\n";
+    return codigo + sentencias(programa.cuerpo, 0);
+}
 
-        if (node->valor == "statements") {
-            for (auto* hijo : node->hijos) {
-                res += traverse(hijo, depth);
-            }
-        } else if (node->valor == "statement") {
-            for (auto* hijo : node->hijos) {
-                res += traverse(hijo, depth);
-            }
-        } else if (node->valor == "block_statement") {
-            if (node->hijos.size() > 1) {
-                res += traverse(node->hijos[1], depth);
-            }
-        } else if (node->valor == "io_statement") {
-            if (node->hijos.size() >= 2) {
-                std::string msg = clean_value(node->hijos[1]->valor);
-                res += indent(depth) + "print(" + msg + ")\n";
-            }
-        } else if (node->valor == "assignment_statement") {
-            if (node->hijos.size() >= 3) {
-                std::string var_name = clean_value(node->hijos[0]->valor);
-                std::string expr = get_expression_code(node->hijos[2]);
-                res += indent(depth) + var_name + " = " + expr + "\n";
-            }
-        } else if (node->valor == "ml_statement") {
-            std::string op = node->hijos[0]->valor;
-            if (op.find("KW_LIMPIA") != std::string::npos) {
-                std::string id = clean_value(node->hijos[1]->valor);
-                res += indent(depth) + "# Limpieza del dataset\n";
-                res += indent(depth) + id + " = " + id + ".dropna().reset_index(drop=True)\n";
-            } else if (op.find("KW_DIVIDE") != std::string::npos) {
-                std::string id = clean_value(node->hijos[1]->valor);
-                std::string num = clean_value(node->hijos[3]->valor);
-                double train_size = std::stod(num) / 100.0;
-                res += indent(depth) + "# Division de datos\n";
-                res += indent(depth) + "train_len = int(len(" + id + ") * " + std::to_string(train_size) + ")\n";
-                res += indent(depth) + "train_data = " + id + ".iloc[:train_len]\n";
-                res += indent(depth) + "val_data = " + id + ".iloc[train_len:]\n";
-            } else if (op.find("KW_ENTRENA") != std::string::npos) {
-                std::string id = clean_value(node->hijos[1]->valor);
-                std::string datos = clean_value(node->hijos[3]->valor);
-                res += indent(depth) + "# Entrenando ANN (Keras Model)\n";
-                res += indent(depth) + "# Asumiendo ultima columna como target e ignorando no numericas para el demo\n";
-                res += indent(depth) + "X_train = train_data.select_dtypes(include=['number']).iloc[:, :-1]\n";
-                res += indent(depth) + "y_train = train_data.select_dtypes(include=['number']).iloc[:, -1]\n";
-                res += indent(depth) + id + ".fit(X_train, y_train, epochs=1, verbose=0)\n";
-            } else if (op.find("KW_GUARDA") != std::string::npos) {
-                std::string id = clean_value(node->hijos[1]->valor);
-                std::string ruta = clean_value(node->hijos[3]->valor);
-                res += indent(depth) + id + ".save(" + ruta + ")\n";
-            }
-        } else if (node->valor == "control_statement") {
-            std::string op = node->hijos[0]->valor;
-            if (op.find("KW_REPETIR") != std::string::npos) {
-                std::string num = clean_value(node->hijos[1]->valor);
-                res += indent(depth) + "for i in range(" + num + "):\n";
-                res += traverse(node->hijos[3], depth + 1);
-            } else if (op.find("KW_SI") != std::string::npos) {
-                std::string cond = get_expression_code(node->hijos[1]);
-                res += indent(depth) + "if " + cond + ":\n";
-                res += traverse(node->hijos[2], depth + 1);
-                if (node->hijos.size() >= 4) {
-                    res += traverse(node->hijos[3], depth);
-                }
-            }
-        } else if (node->valor == "opt_sino") {
-            if (node->hijos[0]->valor.find("KW_SINO") != std::string::npos) {
-                res += indent(depth) + "else:\n";
-                res += traverse(node->hijos[1], depth + 1);
-            }
+std::string GeneradorCodigo::sentencias(const std::vector<std::unique_ptr<Nodo>>& lista, int nivel) const {
+    std::string r;
+    for (const auto& n : lista) r += sentencia(*n, nivel);
+    return r;
+}
+
+// Cuerpo de un if/for/else: Python no admite bloques vacios, asi que se rellena con pass.
+std::string GeneradorCodigo::cuerpo(const std::vector<std::unique_ptr<Nodo>>& lista, int nivel) const {
+    std::string r = sentencias(lista, nivel);
+    return r.empty() ? sangria(nivel) + "pass\n" : r;
+}
+
+std::string GeneradorCodigo::sentencia(const Nodo& n, int nivel) const {
+    const std::string s = sangria(nivel);
+    switch (n.tipo) {
+        case TipoNodo::Programa:
+        case TipoNodo::Bloque:
+            return sentencias(n.cuerpo, nivel);
+        case TipoNodo::Muestra:
+            return s + "print(" + n.texto + ")\n";
+        case TipoNodo::Asignacion:
+            return s + n.nombre + " = " + expresion(*n.izq) + "\n";
+        case TipoNodo::Limpia:
+            return s + "# Limpieza del dataset\n" + s + n.nombre + " = " + n.nombre + ".dropna().reset_index(drop=True)\n";
+        case TipoNodo::Divide: {
+            const std::string largo = n.nombre + "_train_len";
+            return s + "# Division de datos\n" +
+                   s + largo + " = len(" + n.nombre + ") * " + std::to_string(n.cantidad) + " // 100\n" +
+                   s + var_train(n.nombre) + " = " + n.nombre + ".iloc[:" + largo + "]\n" +
+                   s + var_val(n.nombre) + " = " + n.nombre + ".iloc[" + largo + ":]\n";
         }
-        return res;
+        case TipoNodo::Entrena: {
+            const std::string num = solo_numericas(var_train(n.aux));
+            return s + "# Entrenando ANN (Keras Model)\n" +
+                   s + "# Asumiendo ultima columna como target e ignorando no numericas\n" +
+                   s + "X_train = " + num + ".iloc[:, :-1]\n" +
+                   s + "y_train = " + num + ".iloc[:, -1]\n" +
+                   s + n.nombre + ".fit(X_train, y_train, epochs=1, verbose=0)\n";
+        }
+        case TipoNodo::Guarda:
+            return s + n.nombre + ".save(" + n.texto + ")\n";
+        case TipoNodo::Repite:
+            return s + "# hasta alcanzado: " + expresion(*n.izq) + " (condicion aun no implementada)\n" +
+                   s + "for _ in range(" + std::to_string(n.cantidad) + "):\n" + cuerpo(n.cuerpo, nivel + 1);
+        case TipoNodo::Si: {
+            std::string r = s + "if " + expresion(*n.izq) + ":\n" + cuerpo(n.cuerpo, nivel + 1);
+            if (n.tiene_sino) r += s + "else:\n" + cuerpo(n.cuerpo_sino, nivel + 1);
+            return r;
+        }
+        case TipoNodo::SentenciaExpresion:
+            return s + expresion(*n.izq) + "\n";
+        default:
+            break;
     }
+    return "";   // los nodos de expresion nunca llegan aqui (lo garantiza el analisis semantico)
+}
 
-    std::string get_expression_code(ASTNode* node) {
-        if (!node) return "";
-        if (node->valor == "expression" || node->valor == "term" || node->valor == "factor") {
-            std::string temp = "";
-            for (auto* hijo : node->hijos) {
-                temp += get_expression_code(hijo);
-            }
-            return temp;
+std::string GeneradorCodigo::expresion(const Nodo& n, int prec_padre, bool es_derecha) const {
+    switch (n.tipo) {
+        case TipoNodo::Numero:
+            return n.texto;
+        case TipoNodo::Identificador:
+            return n.nombre;
+        case TipoNodo::Unario: {
+            std::string r = n.nombre + expresion(*n.izq, precedencia(n));
+            return precedencia(n) < prec_padre ? "(" + r + ")" : r;
         }
-        if (node->valor == "expr_prime" || node->valor == "term_prime") {
-            std::string temp = "";
-            for (auto* hijo : node->hijos) {
-                if (hijo->valor != "epsilon") {
-                    temp += " " + get_expression_code(hijo);
-                }
-            }
-            return temp;
+        case TipoNodo::Binario: {
+            const int p = precedencia(n);
+            std::string r = expresion(*n.izq, p, false) + " " + n.nombre + " " + expresion(*n.der, p, true);
+            // Parentesis solo cuando hacen falta para conservar el orden de evaluacion.
+            bool necesita = p < prec_padre || (p == prec_padre && es_derecha);
+            return necesita ? "(" + r + ")" : r;
         }
-        if (node->valor == "ml_func") {
-            std::string func_name = clean_type(node->hijos[0]->valor);
-            if (func_name == "KW_CARGA") {
-                std::string arg = clean_value(node->hijos[2]->valor);
-                return "pd.read_csv(" + arg + ")";
-            } else if (func_name == "KW_CREA") {
-                return "Sequential([Dense(64, activation='relu'), Dense(32, activation='relu'), Dense(1)])";
-            } else if (func_name == "KW_PREDICE") {
-                std::string arg = clean_value(node->hijos[1]->valor);
-                return "float(" + arg + ".predict(val_data.select_dtypes(include=['number']).iloc[:, :-1]).mean())";
-            }
-        }
-        if (node->valor == "epsilon") return "";
-        return clean_value(node->valor);
+        case TipoNodo::Carga:
+            return "pd.read_csv(" + n.texto + ")";
+        case TipoNodo::CreaModelo:
+            return "crear_modelo_compilado()";
+        case TipoNodo::Predice:
+            return "float(" + n.nombre + ".predict(" + solo_numericas(var_val(n.aux)) + ".iloc[:, :-1]).mean())";
+        default:
+            break;
     }
-
-public:
-    std::string generar(ASTNode* raiz) {
-        std::string codigo_final =
-            "import pandas as pd\n"
-            "import numpy as np\n"
-            "import tensorflow as tf\n"
-            "from tensorflow.keras.models import Sequential\n"
-            "from tensorflow.keras.layers import Dense\n\n"
-            "# --- Codigo auto-generado por Nexo Transpiler ---\n\n";
-
-        std::string compilador_inline =
-            "def crear_modelo_compilado():\n"
-            "    m = Sequential([Dense(64, activation='relu'), Dense(32, activation='relu'), Dense(1)])\n"
-            "    m.compile(optimizer='adam', loss='mse')\n"
-            "    return m\n\n";
-
-        codigo_final += compilador_inline;
-
-        std::string cuerpo = traverse(raiz, 0);
-        std::string patron_buscar = "Sequential([Dense(64, activation='relu'), Dense(32, activation='relu'), Dense(1)])";
-        size_t pos = 0;
-        while ((pos = cuerpo.find(patron_buscar)) != std::string::npos) {
-            cuerpo.replace(pos, patron_buscar.length(), "crear_modelo_compilado()");
-        }
-
-        codigo_final += cuerpo;
-        return codigo_final;
-    }
-};
+    return "";
+}

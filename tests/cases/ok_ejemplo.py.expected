@@ -15,18 +15,19 @@ datos = pd.read_csv("animales.csv")
 # Limpieza del dataset
 datos = datos.dropna().reset_index(drop=True)
 # Division de datos
-train_len = int(len(datos) * 0.800000)
-train_data = datos.iloc[:train_len]
-val_data = datos.iloc[train_len:]
+datos_train_len = len(datos) * 80 // 100
+datos_train = datos.iloc[:datos_train_len]
+datos_val = datos.iloc[datos_train_len:]
 modelo = crear_modelo_compilado()
-for i in range(5):
+# hasta alcanzado: 90 / 100 (condicion aun no implementada)
+for _ in range(5):
     # Entrenando ANN (Keras Model)
-    # Asumiendo ultima columna como target e ignorando no numericas para el demo
-    X_train = train_data.select_dtypes(include=['number']).iloc[:, :-1]
-    y_train = train_data.select_dtypes(include=['number']).iloc[:, -1]
+    # Asumiendo ultima columna como target e ignorando no numericas
+    X_train = datos_train.select_dtypes(include=['number']).iloc[:, :-1]
+    y_train = datos_train.select_dtypes(include=['number']).iloc[:, -1]
     modelo.fit(X_train, y_train, epochs=1, verbose=0)
-resultado = float(modelo.predict(val_data.select_dtypes(include=['number']).iloc[:, :-1]).mean())
-if resultado > 0.8 :
+resultado = float(modelo.predict(datos_val.select_dtypes(include=['number']).iloc[:, :-1]).mean())
+if resultado > 0.8:
     print("Prediccion confiable")
     modelo.save("modelo_final.nexo")
 else:

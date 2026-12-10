@@ -1,0 +1,22 @@
+import pandas as pd
+import numpy as np
+import tensorflow as tf
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense
+
+# --- Codigo auto-generado por Nexo Transpiler ---
+
+def crear_modelo_compilado():
+    m = Sequential([Dense(64, activation='relu'), Dense(32, activation='relu'), Dense(1)])
+    m.compile(optimizer='adam', loss='mse')
+    return m
+
+a = 1 + 2 * 3
+b = (1 + 2) * 3
+c = -(a + b) / 2
+d = a - (b - 1)
+e = a - b - 1
+f = 2 * (3 % 4)
+g = 1.5e3 + 2
+if g > a + 1:
+    print("mayor")
